@@ -24,7 +24,7 @@ export class AuthService {
 
         }
 
-        const payload = {id: user.id , email: user.email};
+        const payload = { userId: user.id, email: user.email };
         const token = this.jwtService.sign(payload);
 
         return {
