@@ -27,22 +27,23 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
   }
 
   handleDisconnect(client: Socket) {
-    console.log("Client disconnected", client.id)
+    console.log("Client disconnected", client.id);
   }
 
   @SubscribeMessage('join-room')
   handleJoinRoom(
-    @MessageBody() data: { roomId: string },
+    @MessageBody() data: { roomID: string },
     @ConnectedSocket() client: Socket
   ) {
-    client.join(data.roomId)
-    console.log(`Client ${client.id} joined room ${data.roomId}`)
+    client.join(data.roomID);
+    console.log(`Client ${client.id} joined room ${data.roomID}`);
   }
+
   @SubscribeMessage('draw')
   handleDraw(
     @MessageBody()
     data: {
-      roomId: string;
+      roomID: string;
       x: number;
       y: number;
       prevX: number;
@@ -52,6 +53,16 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
     },
     @ConnectedSocket() client: Socket
   ) {
-    client.to(data.roomId).emit('receive-draw', data);
+    client.to(data.roomID).emit('receive-draw', data);
+  }
+
+  @SubscribeMessage('clear-board')
+  handleClearBoard(
+    @MessageBody() data: { roomID: string },
+    @ConnectedSocket() client: Socket
+  ) {
+    console.log(`CLEAR BOARD requested for room ${data.roomID}`);
+
+    this.server.to(data.roomID).emit('board-cleared');
   }
 }

@@ -38,6 +38,11 @@ export default function RoomPage() {
       console.log("RECEIVED DRAW:", data);
       drawLine(data);
     });
+    socket.on("board-cleared", () => {
+      console.log("BOARD CLEARED");
+      clearCanvas();
+    });
+
 
     return () => {
       socket.disconnect();
@@ -61,63 +66,85 @@ export default function RoomPage() {
   };
 
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
-  isDrawing.current = true;
+    isDrawing.current = true;
 
-  const canvas = canvasRef.current;
-  if (!canvas) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-  const rect = canvas.getBoundingClientRect();
-  const x = e.clientX - rect.left;
-  const y = e.clientY - rect.top;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
 
-  lastPosition.current = { x, y }; 
-};
+    lastPosition.current = { x, y };
+  };
 
 
   const handleMouseUp = () => {
-  isDrawing.current = false;
-  lastPosition.current = null; 
-};
+    isDrawing.current = false;
+    lastPosition.current = null;
+  };
 
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-  if (!isDrawing.current) return;
-  if (!socketRef.current) return;
+    if (!isDrawing.current) return;
+    if (!socketRef.current) return;
 
-  const canvas = canvasRef.current;
-  if (!canvas) return;
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-  const rect = canvas.getBoundingClientRect();
-  const x = e.clientX - rect.left;
-  const y = e.clientY - rect.top;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
 
-  if (!lastPosition.current) {
+    if (!lastPosition.current) {
+      lastPosition.current = { x, y };
+      return;
+    }
+
+    const { x: prevX, y: prevY } = lastPosition.current;
+
+    const drawData = {
+      roomId: roomIdRef.current,
+      x,
+      y,
+      prevX,
+      prevY,
+      color: "black",
+      size: 2,
+    };
+
+    drawLine(drawData);
+    socketRef.current.emit("draw", drawData);
+
     lastPosition.current = { x, y };
-    return;
-  }
-
-  const { x: prevX, y: prevY } = lastPosition.current;
-
-  const drawData = {
-    roomId: roomIdRef.current,
-    x,
-    y,
-    prevX,
-    prevY,
-    color: "black",
-    size: 2,
   };
+  const clearCanvas = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
 
-  drawLine(drawData); 
-  socketRef.current.emit("draw", drawData); 
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
 
-  lastPosition.current = { x, y };
-};
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  };
 
 
   return (
     <div className="flex flex-col items-center justify-center h-screen bg-gray-100">
       <h1 className="text-xl font-bold mb-4">Room: {roomID}</h1>
+      <button
+        onClick={() => {
+          // console.log("BUTTON CLICKED");
+          if (!socketRef.current) return;
+
+          socketRef.current.emit("clear-board", {
+            roomId: roomIdRef.current,
+          });
+        }}
+        className="mb-4 px-4 py-2 bg-red-500 text-white rounded"
+      >
+        Clear Board
+      </button>
 
       <canvas
         ref={canvasRef}
