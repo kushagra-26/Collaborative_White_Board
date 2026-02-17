@@ -15,6 +15,8 @@ export default function RoomPage() {
   const roomID = params?.roomID as string;
   const lastPosition = useRef<{ x: number; y: number } | null>(null);
   const [color, setColor] = useState("black");
+  const [brushSize, setBrushSize] = useState(2);
+
 
 
   useEffect(() => {
@@ -61,6 +63,9 @@ export default function RoomPage() {
 
     ctx.strokeStyle = data.color;
     ctx.lineWidth = data.size;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.imageSmoothingEnabled = true;
 
     ctx.beginPath();
     ctx.moveTo(data.prevX, data.prevY);
@@ -113,7 +118,7 @@ export default function RoomPage() {
       prevX,
       prevY,
       color,
-      size: 2,
+      size: brushSize,
     };
 
     drawLine(drawData);
@@ -141,6 +146,21 @@ export default function RoomPage() {
         onChange={(e) => setColor(e.target.value)}
         className="mb-4"
       />
+
+      <div className="flex flex-col items-center mb-4">
+  <label className="mb-1 font-semibold">
+    Brush Size: {brushSize}
+  </label>
+
+  <input
+    type="range"
+    min="1"
+    max="20"
+    value={brushSize}
+    onChange={(e) => setBrushSize(Number(e.target.value))}
+  />
+</div>
+
 
       <button
         onClick={() => {
