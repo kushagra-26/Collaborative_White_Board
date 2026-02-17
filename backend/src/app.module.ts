@@ -5,6 +5,7 @@ import { AppService } from './app.service';
 import { UsersModule } from './users/users.module';
 import { AuthModule } from './auth/auth.module';
 import { RoomsModule } from './rooms/rooms.module';
+import { WhiteboardGateway } from './whiteboard/whiteboard.gateway';
 
 @Module({
   imports: [
@@ -23,6 +24,6 @@ import { RoomsModule } from './rooms/rooms.module';
     RoomsModule,
   ],
   controllers: [AppController],
-  providers: [AppService],
+  providers: [AppService, WhiteboardGateway],
 })
 export class AppModule { }
