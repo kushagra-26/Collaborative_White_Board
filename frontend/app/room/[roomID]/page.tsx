@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import { io, Socket } from "socket.io-client";
+
 
 export default function RoomPage() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -13,6 +14,8 @@ export default function RoomPage() {
   const params = useParams();
   const roomID = params?.roomID as string;
   const lastPosition = useRef<{ x: number; y: number } | null>(null);
+  const [color, setColor] = useState("black");
+
 
   useEffect(() => {
     if (!roomID) {
@@ -109,7 +112,7 @@ export default function RoomPage() {
       y,
       prevX,
       prevY,
-      color: "black",
+      color,
       size: 2,
     };
 
@@ -132,6 +135,13 @@ export default function RoomPage() {
   return (
     <div className="flex flex-col items-center justify-center h-screen bg-gray-100">
       <h1 className="text-xl font-bold mb-4">Room: {roomID}</h1>
+      <input
+        type="color"
+        value={color}
+        onChange={(e) => setColor(e.target.value)}
+        className="mb-4"
+      />
+
       <button
         onClick={() => {
           // console.log("BUTTON CLICKED");
