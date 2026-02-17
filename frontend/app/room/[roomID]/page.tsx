@@ -16,6 +16,11 @@ export default function RoomPage() {
   const lastPosition = useRef<{ x: number; y: number } | null>(null);
   const [color, setColor] = useState("black");
   const [brushSize, setBrushSize] = useState(2);
+  const strokesRef = useRef<any[]>([]);
+  const redoStackRef = useRef<any[]>([]);
+  const currentStrokeRef = useRef<any[]>([]);
+
+
 
 
 
@@ -75,6 +80,7 @@ export default function RoomPage() {
 
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
     isDrawing.current = true;
+    currentStrokeRef.current = [];
 
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -90,6 +96,12 @@ export default function RoomPage() {
   const handleMouseUp = () => {
     isDrawing.current = false;
     lastPosition.current = null;
+    if (currentStrokeRef.current.length > 0) {
+      strokesRef.current.push(currentStrokeRef.current);
+      currentStrokeRef.current = [];
+      redoStackRef.current = [];
+    }
+
   };
 
 
@@ -120,12 +132,44 @@ export default function RoomPage() {
       color,
       size: brushSize,
     };
-
+    currentStrokeRef.current.push(drawData);
     drawLine(drawData);
+
     socketRef.current.emit("draw", drawData);
 
     lastPosition.current = { x, y };
   };
+
+  const redrawCanvas = () => {
+    clearCanvas();
+
+    strokesRef.current.forEach((stroke) => {
+      stroke.forEach((segment: any) => {
+        drawLine(segment);
+      });
+    });
+  };
+
+  const handleUndo = () => {
+    if (strokesRef.current.length === 0) return;
+
+    const lastStroke = strokesRef.current.pop();
+    redoStackRef.current.push(lastStroke);
+
+    redrawCanvas();
+  };
+
+  const handleRedo = () => {
+    if (redoStackRef.current.length === 0) return;
+
+    const stroke = redoStackRef.current.pop();
+    strokesRef.current.push(stroke);
+
+    redrawCanvas();
+  };
+
+
+
   const clearCanvas = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -148,18 +192,18 @@ export default function RoomPage() {
       />
 
       <div className="flex flex-col items-center mb-4">
-  <label className="mb-1 font-semibold">
-    Brush Size: {brushSize}
-  </label>
+        <label className="mb-1 font-semibold">
+          Brush Size: {brushSize}
+        </label>
 
-  <input
-    type="range"
-    min="1"
-    max="20"
-    value={brushSize}
-    onChange={(e) => setBrushSize(Number(e.target.value))}
-  />
-</div>
+        <input
+          type="range"
+          min="1"
+          max="20"
+          value={brushSize}
+          onChange={(e) => setBrushSize(Number(e.target.value))}
+        />
+      </div>
 
 
       <button
@@ -175,6 +219,23 @@ export default function RoomPage() {
       >
         Clear Board
       </button>
+
+      <div className="flex gap-4 mb-4">
+        <button
+          onClick={handleUndo}
+          className="px-4 py-2 bg-blue-500 text-white rounded"
+        >
+          Undo
+        </button>
+
+        <button
+          onClick={handleRedo}
+          className="px-4 py-2 bg-green-500 text-white rounded"
+        >
+          Redo
+        </button>
+      </div>
+
 
       <canvas
         ref={canvasRef}
