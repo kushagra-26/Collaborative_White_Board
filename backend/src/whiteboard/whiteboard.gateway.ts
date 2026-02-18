@@ -84,4 +84,15 @@ handleDrawSegment(
     // console.log(`REDO requested for room ${data.roomID}`);
     this.server.to(data.roomID).emit('redo-action');
   }
+  @SubscribeMessage('add-text')
+handleAddText(
+  @MessageBody() data: { roomID: string; textData: any },
+  @ConnectedSocket() client: Socket
+) {
+  this.server.to(data.roomID).emit('text-added', {
+    textData: data.textData,
+    senderId: client.id,
+  });
+}
+
 }

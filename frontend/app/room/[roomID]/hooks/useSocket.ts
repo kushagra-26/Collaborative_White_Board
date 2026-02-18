@@ -60,6 +60,14 @@ export function useSocket({
 
     socket.on("undo-action", handleUndoLocal);
     socket.on("redo-action", handleRedoLocal);
+    
+
+    socket.on("text-added", ({ textData, senderId }) => {
+  if (socket.id === senderId) return;
+
+  strokesRef.current.push(textData);
+  redrawCanvas();
+});
 
     return () => {
       socket.disconnect();

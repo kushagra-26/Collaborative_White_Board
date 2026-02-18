@@ -3,6 +3,8 @@ interface Props {
   setColor: (c: string) => void;
   brushSize: number;
   setBrushSize: (n: number) => void;
+  tool: "pen" | "eraser" | "text";
+setTool: (t: "pen" | "eraser" | "text") => void;
 }
 
 export default function Toolbar({
@@ -10,6 +12,8 @@ export default function Toolbar({
   setColor,
   brushSize,
   setBrushSize,
+  tool,
+  setTool,
 }: Props) {
   return (
     <div className="absolute left-6 top-1/2 -translate-y-1/2 bg-[#1e293b] p-4 rounded-2xl shadow-xl flex flex-col gap-4 text-white">
@@ -29,6 +33,26 @@ export default function Toolbar({
           value={brushSize}
           onChange={(e) => setBrushSize(Number(e.target.value))}
         />
+      </div>
+      <div className="flex gap-2">
+        <button
+          onClick={() => setTool("pen")}
+          className="px-4 py-2 bg-blue-600 rounded-lg"
+        >
+          Pen
+        </button>
+        <button
+          onClick={() => setTool("eraser")}
+          className="px-4 py-2 bg-red-600 rounded-lg"
+        >
+          Eraser
+        </button>
+        <button
+          onClick={() => setTool("text")}
+          className="px-4 py-2 bg-green-600 rounded-lg"
+        >
+          Text
+        </button>
       </div>
     </div>
   );

@@ -12,6 +12,7 @@ export function useCanvasResize(
 
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight - 80;
+      
 
       redrawCanvas();
     };
