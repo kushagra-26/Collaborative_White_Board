@@ -18,6 +18,7 @@ export default function RoomPage() {
   const strokesRef = useRef<any[]>([]);
   const redoStackRef = useRef<any[]>([]);
   const currentStrokeRef = useRef<any[]>([]);
+  
 
   const params = useParams();
   const roomID = params?.roomID as string;
@@ -35,11 +36,14 @@ export default function RoomPage() {
 
   const interactionRef = useRef<Interaction>("idle");
 
-  useEffect(() => {
+useEffect(() => {
   interactionRef.current = "idle";
   isDrawing.current = false;
+
   selectedTextIdRef.current = null;
+  redrawCanvas();
 }, [tool]);
+
 
 
   const drawLine = useCallback((data: any) => {
@@ -109,14 +113,22 @@ export default function RoomPage() {
         ctx.fillText(item.text, item.x, item.y);
 
           if (selectedTextIdRef.current === item.id) {
-          ctx.strokeStyle = "blue";
-          ctx.strokeRect(
-            item.x - 5,
-            item.y - item.size,
-            item.width + 10,
-            item.height + 10
-          );
-        }
+  ctx.save();  
+
+  ctx.globalCompositeOperation = "source-over";
+  ctx.lineWidth = 1;              
+  ctx.strokeStyle = "#2563eb";   
+  ctx.setLineDash([6, 4]);        
+
+  ctx.strokeRect(
+    item.x - 4,
+    item.y - item.size,
+    item.width + 8,
+    item.height + 8
+  );
+
+  ctx.restore();  
+}
       }
     });
   }, [drawLine]);
@@ -273,12 +285,29 @@ export default function RoomPage() {
     return;
   }
 
-  // Finish dragging
-  if (interactionRef.current === "dragging-text") {
-    interactionRef.current = "idle";
-    selectedTextIdRef.current = null;
-    return;
+ if (interactionRef.current === "dragging-text") {
+
+  const textObj = strokesRef.current.find(
+    (item) =>
+      item.type === "text" &&
+      item.id === selectedTextIdRef.current
+  );
+
+  if (textObj) {
+    socketRef.current?.emit("move-text", {
+      roomID,
+      textId: textObj.id,
+      x: textObj.x,
+      y: textObj.y,
+    });
   }
+
+  interactionRef.current = "idle";
+  selectedTextIdRef.current = null;
+  redrawCanvas();
+  return;
+}
+
 };
 
 
@@ -301,6 +330,8 @@ export default function RoomPage() {
   };
 
   const handleDoubleClick = (e: React.MouseEvent<HTMLCanvasElement>) => {
+  if (tool !== "select") return;
+
   const canvas = canvasRef.current;
   if (!canvas) return;
 
@@ -317,14 +348,21 @@ export default function RoomPage() {
       y <= item.y
   );
 
-  if (clickedText) {
-    const updated = prompt("Edit text:", clickedText.text);
-    if (updated !== null) {
-      clickedText.text = updated;
-      redrawCanvas();
-    }
-  }
+  if (!clickedText) return;
+
+  const updated = prompt("Edit text:", clickedText.text);
+  if (updated === null) return;
+
+  clickedText.text = updated;
+
+  redrawCanvas();
+  socketRef.current?.emit("update-text", {
+    roomID,
+    textId: clickedText.id,
+    newText: updated,
+  });
 };
+
 
 const handleMouseLeave = () => {
   interactionRef.current = "idle";

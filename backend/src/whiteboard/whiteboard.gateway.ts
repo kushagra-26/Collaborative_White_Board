@@ -21,7 +21,7 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
   handleConnection(client: Socket) {
     console.log("Client connected:", client.id);
 
-    
+
   }
 
   handleDisconnect(client: Socket) {
@@ -39,12 +39,12 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
 
 
   @SubscribeMessage('draw-segment')
-handleDrawSegment(
-  @MessageBody() data: any,
-  @ConnectedSocket() client: Socket
-) {
-  client.to(data.roomID).emit('receive-segment', data);
-}
+  handleDrawSegment(
+    @MessageBody() data: any,
+    @ConnectedSocket() client: Socket
+  ) {
+    client.to(data.roomID).emit('receive-segment', data);
+  }
 
 
   @SubscribeMessage('stroke-complete')
@@ -85,14 +85,40 @@ handleDrawSegment(
     this.server.to(data.roomID).emit('redo-action');
   }
   @SubscribeMessage('add-text')
-handleAddText(
-  @MessageBody() data: { roomID: string; textData: any },
-  @ConnectedSocket() client: Socket
-) {
-  this.server.to(data.roomID).emit('text-added', {
-    textData: data.textData,
-    senderId: client.id,
-  });
-}
+  handleAddText(
+    @MessageBody() data: { roomID: string; textData: any },
+    @ConnectedSocket() client: Socket
+  ) {
+    this.server.to(data.roomID).emit('text-added', {
+      textData: data.textData,
+      senderId: client.id,
+    });
+  }
+
+  @SubscribeMessage('update-text')
+  handleUpdateText(
+    @MessageBody() data: { roomID: string; textId: string; newText: string },
+    @ConnectedSocket() client: Socket
+  ) {
+    this.server.to(data.roomID).emit('text-updated', {
+      textId: data.textId,
+      newText: data.newText,
+      senderId: client.id,
+    });
+  }
+
+  @SubscribeMessage('move-text')
+  handleMoveText(
+    @MessageBody() data: { roomID: string; textId: string; x: number; y: number },
+    @ConnectedSocket() client: Socket
+  ) {
+    this.server.to(data.roomID).emit('text-moved', {
+      textId: data.textId,
+      x: data.x,
+      y: data.y,
+      senderId: client.id,
+    });
+  }
+
 
 }
