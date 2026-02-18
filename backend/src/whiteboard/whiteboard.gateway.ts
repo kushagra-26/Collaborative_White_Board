@@ -65,4 +65,19 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
 
     this.server.to(data.roomID).emit('board-cleared');
   }
+
+  @SubscribeMessage('undo')
+  handleUndo(
+    @MessageBody() data: {roomID:string},
+    @ConnectedSocket() client:Socket){
+       console.log(`UNDO requested for room ${data.roomID}`);
+       this.server.to(data.roomID).emit('undo-action');
+    }
+     @SubscribeMessage('redo')
+  handleRedo(
+    @MessageBody() data: {roomID:string},
+    @ConnectedSocket() client:Socket){
+       console.log(`REDO requested for room ${data.roomID}`);
+       this.server.to(data.roomID).emit('redo-action');
+    }
 }

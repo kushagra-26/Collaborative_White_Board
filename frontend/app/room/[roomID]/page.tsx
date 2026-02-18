@@ -20,10 +20,6 @@ export default function RoomPage() {
   const redoStackRef = useRef<any[]>([]);
   const currentStrokeRef = useRef<any[]>([]);
 
-
-
-
-
   useEffect(() => {
     if (!roomID) {
       console.log("NO ROOM ID FOUND IN PARAMS:", params);
@@ -41,7 +37,7 @@ export default function RoomPage() {
 
     socket.on("connect", () => {
       console.log("CONNECTED:", socket.id);
-      socket.emit("join-room", { roomId: roomID });
+      socket.emit("join-room", { roomID: roomID });
     });
 
     socket.on("receive-draw", (data) => {
@@ -52,6 +48,17 @@ export default function RoomPage() {
       console.log("BOARD CLEARED");
       clearCanvas();
     });
+
+    socket.on("undo-action", () => {
+  console.log("UNDO ACTION RECEIVED");
+  handleUndoLocal();
+});
+
+socket.on("redo-action", () => {
+  console.log("REDO ACTION RECEIVED");
+  handleRedoLocal();
+});
+
 
 
     return () => {
@@ -124,7 +131,7 @@ export default function RoomPage() {
     const { x: prevX, y: prevY } = lastPosition.current;
 
     const drawData = {
-      roomId: roomIdRef.current,
+      roomID: roomIdRef.current,
       x,
       y,
       prevX,
@@ -150,7 +157,7 @@ export default function RoomPage() {
     });
   };
 
-  const handleUndo = () => {
+  const handleUndoLocal = () => {
     if (strokesRef.current.length === 0) return;
 
     const lastStroke = strokesRef.current.pop();
@@ -159,7 +166,7 @@ export default function RoomPage() {
     redrawCanvas();
   };
 
-  const handleRedo = () => {
+  const handleRedoLocal = () => {
     if (redoStackRef.current.length === 0) return;
 
     const stroke = redoStackRef.current.pop();
@@ -212,7 +219,8 @@ export default function RoomPage() {
           if (!socketRef.current) return;
 
           socketRef.current.emit("clear-board", {
-            roomId: roomIdRef.current,
+            roomID: roomIdRef.current,
+
           });
         }}
         className="mb-4 px-4 py-2 bg-red-500 text-white rounded"
@@ -222,18 +230,32 @@ export default function RoomPage() {
 
       <div className="flex gap-4 mb-4">
         <button
-          onClick={handleUndo}
-          className="px-4 py-2 bg-blue-500 text-white rounded"
-        >
-          Undo
-        </button>
+  onClick={() => {
+    if (!socketRef.current) return;
+
+    socketRef.current.emit("undo", {
+      roomID: roomIdRef.current,
+    });
+  }}
+  className="px-4 py-2 bg-blue-500 text-white rounded"
+>
+  Undo
+</button>
+
 
         <button
-          onClick={handleRedo}
-          className="px-4 py-2 bg-green-500 text-white rounded"
-        >
-          Redo
-        </button>
+  onClick={() => {
+    if (!socketRef.current) return;
+
+    socketRef.current.emit("redo", {
+      roomID: roomIdRef.current,
+    });
+  }}
+  className="px-4 py-2 bg-green-500 text-white rounded"
+>
+  Redo
+</button>
+
       </div>
 
 
@@ -249,3 +271,4 @@ export default function RoomPage() {
     </div>
   );
 }
+
