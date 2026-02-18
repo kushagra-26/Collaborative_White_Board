@@ -4,6 +4,7 @@ interface Props {
   onMouseMove: React.MouseEventHandler<HTMLCanvasElement>;
   onMouseUp: React.MouseEventHandler<HTMLCanvasElement>;
   onDoubleClick: React.MouseEventHandler<HTMLCanvasElement>;
+  onMouseLeave: React.MouseEventHandler<HTMLCanvasElement>;
 }
 
 
@@ -13,7 +14,7 @@ export default function CanvasBoard({
   onMouseMove,
   onMouseUp,
   onDoubleClick,
-}: Props) {
+onMouseLeave}: Props) {
   return (
     <canvas
       ref={canvasRef}
@@ -22,6 +23,7 @@ export default function CanvasBoard({
       onMouseMove={onMouseMove}
       onMouseUp={onMouseUp}
       onDoubleClick={onDoubleClick}
+onMouseLeave={onMouseLeave}
     />
   );
 }

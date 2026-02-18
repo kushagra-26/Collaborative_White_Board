@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useCallback } from "react";
+import { useRef, useState, useCallback, useEffect } from "react";
 import { useParams } from "next/navigation";
 
 import Navbar from "./components/Navbar";
@@ -24,11 +24,22 @@ export default function RoomPage() {
 
   const [color, setColor] = useState("black");
   const [brushSize, setBrushSize] = useState(2);
-  const [tool, setTool] = useState<"pen" | "eraser" | "text">("pen");
   const selectedTextIdRef = useRef<string | null>(null);
   const isDraggingTextRef = useRef(false);
   const dragOffsetRef = useRef({ x: 0, y: 0 });
 
+  type Tool = "pen" | "eraser" | "text" | "select";
+  type Interaction = "idle" | "drawing" | "dragging-text";
+
+  const [tool, setTool] = useState<Tool>("pen");
+
+  const interactionRef = useRef<Interaction>("idle");
+
+  useEffect(() => {
+  interactionRef.current = "idle";
+  isDrawing.current = false;
+  selectedTextIdRef.current = null;
+}, [tool]);
 
 
   const drawLine = useCallback((data: any) => {
@@ -112,18 +123,6 @@ export default function RoomPage() {
 
 
   const handleMouseDown = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    isDrawing.current = true;
-    currentStrokeRef.current = [];
-
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-
-    lastPosition.current = { x, y };
-    if (tool === "text") {
   const canvas = canvasRef.current;
   if (!canvas) return;
 
@@ -131,7 +130,16 @@ export default function RoomPage() {
   const x = e.clientX - rect.left;
   const y = e.clientY - rect.top;
 
-      
+  if (tool === "pen" || tool === "eraser") {
+    interactionRef.current = "drawing";
+    isDrawing.current = true;
+    currentStrokeRef.current = [];
+    lastPosition.current = { x, y };
+    return;
+  }
+
+  if (tool === "text") {
+
   const clickedText = strokesRef.current.find(
     (item) =>
       item.type === "text" &&
@@ -141,48 +149,60 @@ export default function RoomPage() {
       y <= item.y
   );
 
-  if (clickedText) {
-    selectedTextIdRef.current = clickedText.id;
-    isDraggingTextRef.current = true;
-    dragOffsetRef.current = {
-      x: x - clickedText.x,
-      y: y - clickedText.y,
+  if (clickedText) return;
+
+  const text = prompt("Enter text:");
+  if (!text) return;
+
+    const textData = {
+      id: Date.now().toString(),
+      type: "text",
+      x,
+      y,
+      text,
+      color,
+      size: brushSize * 4,
+      width: 0,
+      height: 0,
     };
+
+    strokesRef.current.push(textData);
     redrawCanvas();
+
+    socketRef.current?.emit("add-text", {
+      roomID,
+      textData,
+    });
+
     return;
   }
 
-    const newText = prompt("Enter text:");
-  if (!newText) return;
+  if (tool === "select") {
+    const clickedText = strokesRef.current.find(
+      (item) =>
+        item.type === "text" &&
+        x >= item.x &&
+        x <= item.x + item.width &&
+        y >= item.y - item.height &&
+        y <= item.y
+    );
 
-  const textData = {
-    id: Date.now().toString(),
-    type: "text",
-    x,
-    y,
-    text: newText,
-    color,
-    size: brushSize * 4,
-    width: 0,
-    height: 0,
-  };
+    if (clickedText) {
+      selectedTextIdRef.current = clickedText.id;
+      interactionRef.current = "dragging-text";
+      dragOffsetRef.current = {
+        x: x - clickedText.x,
+        y: y - clickedText.y,
+      };
+      redrawCanvas();
+    }
 
-  strokesRef.current.push(textData);
-  redrawCanvas();
+    return;
+  }
+};
 
-  socketRef.current?.emit("add-text", {
-    roomID,
-    textData,
-  });
-
-  return;
-}
-
-
-  };
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
-    if (isDraggingTextRef.current && selectedTextIdRef.current) {
   const canvas = canvasRef.current;
   if (!canvas) return;
 
@@ -190,32 +210,8 @@ export default function RoomPage() {
   const x = e.clientX - rect.left;
   const y = e.clientY - rect.top;
 
-  const textObj = strokesRef.current.find(
-    (item) => item.id === selectedTextIdRef.current
-  );
-
-  if (textObj) {
-    textObj.x = x - dragOffsetRef.current.x;
-    textObj.y = y - dragOffsetRef.current.y;
-    redrawCanvas();
-  }
-
-  return;
-}
-
-    if (!isDrawing.current) return;
-
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-
-    const rect = canvas.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-
-    if (!lastPosition.current) {
-      lastPosition.current = { x, y };
-      return;
-    }
+  if (interactionRef.current === "drawing") {
+    if (!lastPosition.current) return;
 
     const { x: prevX, y: prevY } = lastPosition.current;
 
@@ -232,37 +228,59 @@ export default function RoomPage() {
 
     currentStrokeRef.current.push(drawData);
     drawLine(drawData);
-
     socketRef.current?.emit("draw-segment", drawData);
 
     lastPosition.current = { x, y };
-  };
+    return;
+  }
 
-  const handleMouseUp = () => {
+  if (interactionRef.current === "dragging-text") {
+    const textObj = strokesRef.current.find(
+      (item) => item.id === selectedTextIdRef.current
+    );
+
+    if (textObj) {
+      textObj.x = x - dragOffsetRef.current.x;
+      textObj.y = y - dragOffsetRef.current.y;
+      redrawCanvas();
+    }
+
+    return;
+  }
+};
+
+
+ const handleMouseUp = () => {
+ 
+  if (interactionRef.current === "drawing") {
     isDrawing.current = false;
-    lastPosition.current = null;
-    if (isDraggingTextRef.current) {
-  isDraggingTextRef.current = false;
-  selectedTextIdRef.current = null;
-  return;
-}
+    interactionRef.current = "idle";
 
+    if (currentStrokeRef.current.length > 0) {
+      const stroke = currentStrokeRef.current;
 
-    if (currentStrokeRef.current.length === 0) return;
+      strokesRef.current.push(stroke);
+      redrawCanvas();
 
-    const stroke = currentStrokeRef.current;
+      socketRef.current?.emit("stroke-complete", {
+        roomID,
+        stroke,
+      });
 
-    strokesRef.current.push(stroke);
-    redoStackRef.current = [];
-    redrawCanvas();
+      currentStrokeRef.current = [];
+    }
 
-    socketRef.current?.emit("stroke-complete", {
-      roomID,
-      stroke,
-    });
+    return;
+  }
 
-    currentStrokeRef.current = [];
-  };
+  // Finish dragging
+  if (interactionRef.current === "dragging-text") {
+    interactionRef.current = "idle";
+    selectedTextIdRef.current = null;
+    return;
+  }
+};
+
 
   const handleUndoLocal = () => {
     if (strokesRef.current.length === 0) return;
@@ -308,6 +326,12 @@ export default function RoomPage() {
   }
 };
 
+const handleMouseLeave = () => {
+  interactionRef.current = "idle";
+  isDrawing.current = false;
+};
+
+
 
   const socketRef = useSocket({
     roomID,
@@ -348,6 +372,7 @@ export default function RoomPage() {
           onMouseMove={handleMouseMove}
           onMouseUp={handleMouseUp}
           onDoubleClick={handleDoubleClick}
+          onMouseLeave={handleMouseLeave}
         />
       </div>
     </div>

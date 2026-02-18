@@ -3,8 +3,8 @@ interface Props {
   setColor: (c: string) => void;
   brushSize: number;
   setBrushSize: (n: number) => void;
-  tool: "pen" | "eraser" | "text";
-setTool: (t: "pen" | "eraser" | "text") => void;
+  tool: "pen" | "eraser" | "text" | "select";
+setTool: (t: "pen" | "eraser" | "text" | "select") => void;
 }
 
 export default function Toolbar({
@@ -53,6 +53,15 @@ export default function Toolbar({
         >
           Text
         </button>
+        <button
+  onClick={() => setTool("select")}
+  className={`px-4 py-2 rounded-lg ${
+    tool === "select" ? "bg-purple-600" : "bg-gray-600"
+  }`}
+>
+  Select
+</button>
+
       </div>
     </div>
   );
