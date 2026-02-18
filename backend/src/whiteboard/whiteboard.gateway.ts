@@ -39,22 +39,18 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
     console.log(`Client ${client.id} joined room ${data.roomID}`);
   }
 
-  @SubscribeMessage('draw')
-  handleDraw(
-    @MessageBody()
-    data: {
-      roomID: string;
-      x: number;
-      y: number;
-      prevX: number;
-      prevY: number;
-      color: string;
-      size: number;
-    },
+  @SubscribeMessage('stroke-complete')
+  handleStrokeComplete(
+    @MessageBody() data: { roomID: string; stroke: any[] },
     @ConnectedSocket() client: Socket
   ) {
-    client.to(data.roomID).emit('receive-draw', data);
+    this.server.to(data.roomID).emit('stroke-added', {
+      stroke: data.stroke,
+      senderId: client.id,
+    });
   }
+
+
 
   @SubscribeMessage('clear-board')
   handleClearBoard(
@@ -68,16 +64,16 @@ export class WhiteboardGateway implements OnGatewayConnection, OnGatewayDisconne
 
   @SubscribeMessage('undo')
   handleUndo(
-    @MessageBody() data: {roomID:string},
-    @ConnectedSocket() client:Socket){
-       console.log(`UNDO requested for room ${data.roomID}`);
-       this.server.to(data.roomID).emit('undo-action');
-    }
-     @SubscribeMessage('redo')
+    @MessageBody() data: { roomID: string },
+    @ConnectedSocket() client: Socket) {
+    console.log(`UNDO requested for room ${data.roomID}`);
+    this.server.to(data.roomID).emit('undo-action');
+  }
+  @SubscribeMessage('redo')
   handleRedo(
-    @MessageBody() data: {roomID:string},
-    @ConnectedSocket() client:Socket){
-       console.log(`REDO requested for room ${data.roomID}`);
-       this.server.to(data.roomID).emit('redo-action');
-    }
+    @MessageBody() data: { roomID: string },
+    @ConnectedSocket() client: Socket) {
+    console.log(`REDO requested for room ${data.roomID}`);
+    this.server.to(data.roomID).emit('redo-action');
+  }
 }

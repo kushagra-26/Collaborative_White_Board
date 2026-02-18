@@ -39,25 +39,37 @@ export default function RoomPage() {
       console.log("CONNECTED:", socket.id);
       socket.emit("join-room", { roomID: roomID });
     });
+    socket.on("stroke-added", ({ stroke, senderId }) => {
+      // Ignore if this client is the sender
+      if (socket.id === senderId) return;
 
-    socket.on("receive-draw", (data) => {
-      console.log("RECEIVED DRAW:", data);
-      drawLine(data);
+      strokesRef.current.push(stroke);
+      redoStackRef.current = [];
+      redrawCanvas();
     });
+
+
+
+
     socket.on("board-cleared", () => {
       console.log("BOARD CLEARED");
+
+      strokesRef.current = [];
+      redoStackRef.current = [];
+
       clearCanvas();
     });
 
-    socket.on("undo-action", () => {
-  console.log("UNDO ACTION RECEIVED");
-  handleUndoLocal();
-});
 
-socket.on("redo-action", () => {
-  console.log("REDO ACTION RECEIVED");
-  handleRedoLocal();
-});
+    socket.on("undo-action", () => {
+      console.log("UNDO ACTION RECEIVED");
+      handleUndoLocal();
+    });
+
+    socket.on("redo-action", () => {
+      console.log("REDO ACTION RECEIVED");
+      handleRedoLocal();
+    });
 
 
 
@@ -103,13 +115,25 @@ socket.on("redo-action", () => {
   const handleMouseUp = () => {
     isDrawing.current = false;
     lastPosition.current = null;
-    if (currentStrokeRef.current.length > 0) {
-      strokesRef.current.push(currentStrokeRef.current);
-      currentStrokeRef.current = [];
-      redoStackRef.current = [];
-    }
 
+    if (currentStrokeRef.current.length === 0) return;
+
+    const stroke = currentStrokeRef.current;
+
+    // PUSH LOCALLY FIRST
+    strokesRef.current.push(stroke);
+    redoStackRef.current = [];
+    redrawCanvas();
+
+    // THEN EMIT TO SERVER
+    socketRef.current?.emit("stroke-complete", {
+      roomID: roomIdRef.current,
+      stroke,
+    });
+
+    currentStrokeRef.current = [];
   };
+
 
 
   const handleMouseMove = (e: React.MouseEvent<HTMLCanvasElement>) => {
@@ -142,7 +166,7 @@ socket.on("redo-action", () => {
     currentStrokeRef.current.push(drawData);
     drawLine(drawData);
 
-    socketRef.current.emit("draw", drawData);
+
 
     lastPosition.current = { x, y };
   };
@@ -158,6 +182,8 @@ socket.on("redo-action", () => {
   };
 
   const handleUndoLocal = () => {
+    console.log("Undo called. Stroke count:", strokesRef.current.length);
+
     if (strokesRef.current.length === 0) return;
 
     const lastStroke = strokesRef.current.pop();
@@ -165,6 +191,7 @@ socket.on("redo-action", () => {
 
     redrawCanvas();
   };
+
 
   const handleRedoLocal = () => {
     if (redoStackRef.current.length === 0) return;
@@ -230,31 +257,31 @@ socket.on("redo-action", () => {
 
       <div className="flex gap-4 mb-4">
         <button
-  onClick={() => {
-    if (!socketRef.current) return;
+          onClick={() => {
+            if (!socketRef.current) return;
 
-    socketRef.current.emit("undo", {
-      roomID: roomIdRef.current,
-    });
-  }}
-  className="px-4 py-2 bg-blue-500 text-white rounded"
->
-  Undo
-</button>
+            socketRef.current.emit("undo", {
+              roomID: roomIdRef.current,
+            });
+          }}
+          className="px-4 py-2 bg-blue-500 text-white rounded"
+        >
+          Undo
+        </button>
 
 
         <button
-  onClick={() => {
-    if (!socketRef.current) return;
+          onClick={() => {
+            if (!socketRef.current) return;
 
-    socketRef.current.emit("redo", {
-      roomID: roomIdRef.current,
-    });
-  }}
-  className="px-4 py-2 bg-green-500 text-white rounded"
->
-  Redo
-</button>
+            socketRef.current.emit("redo", {
+              roomID: roomIdRef.current,
+            });
+          }}
+          className="px-4 py-2 bg-green-500 text-white rounded"
+        >
+          Redo
+        </button>
 
       </div>
 
@@ -271,4 +298,5 @@ socket.on("redo-action", () => {
     </div>
   );
 }
+
 
