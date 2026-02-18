@@ -39,8 +39,14 @@ export default function RoomPage() {
       console.log("CONNECTED:", socket.id);
       socket.emit("join-room", { roomID: roomID });
     });
+
+    socket.on("receive-segment", (data) => {
+      drawLine(data);
+    });
+
+
     socket.on("stroke-added", ({ stroke, senderId }) => {
-      // Ignore if this client is the sender
+
       if (socket.id === senderId) return;
 
       strokesRef.current.push(stroke);
@@ -120,12 +126,10 @@ export default function RoomPage() {
 
     const stroke = currentStrokeRef.current;
 
-    // PUSH LOCALLY FIRST
     strokesRef.current.push(stroke);
     redoStackRef.current = [];
     redrawCanvas();
 
-    // THEN EMIT TO SERVER
     socketRef.current?.emit("stroke-complete", {
       roomID: roomIdRef.current,
       stroke,
@@ -165,6 +169,7 @@ export default function RoomPage() {
     };
     currentStrokeRef.current.push(drawData);
     drawLine(drawData);
+    socketRef.current.emit("draw-segment", drawData);
 
 
 
